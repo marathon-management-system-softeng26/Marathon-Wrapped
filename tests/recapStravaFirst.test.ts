@@ -33,7 +33,7 @@ async function openSlide(index: number) {
 /** Text from every scene, so an assertion cannot pass only because a slide is hidden. */
 async function wholeStory() {
   let text = container.textContent ?? "";
-  for (let slide = 1; slide < 7; slide += 1) {
+  for (let slide = 1; slide < 6; slide += 1) {
     const next = [...container.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "Next page");
     await act(async () => next!.click());
     text += container.textContent ?? "";
@@ -90,11 +90,12 @@ describe("Strava-only showcase", () => {
     expect(container.textContent).toContain("4:50");
   });
 
-  it("credits Strava as the source of every displayed measurement", async () => {
+  it("does not render a separate Strava attribution in the Wrapped story", async () => {
     fetcher.mockImplementationOnce(async () => Response.json(ready));
     await renderRecap();
 
-    expect(await wholeStory()).toContain("Powered by Strava");
+    await wholeStory();
+    expect(container.querySelector(".strava-attribution")).toBeNull();
   });
 
   it("shows the photo and export steps without embedded Strava controls", async () => {

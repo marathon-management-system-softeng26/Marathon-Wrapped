@@ -76,7 +76,7 @@ describe("Strava-first recap controls", () => {
     expect(container.querySelector(`main section a[href="/runners/${runnerId}/photos"]`)?.textContent).toBe("Manage my photos");
   });
 
-  it("renders all seven scenes from an official-only result", async () => {
+  it("renders six scenes from an official-only result", async () => {
     const official: OfficialWrappedPayload = {
       kind: "official", registration, photos: [], strava: { state: "unavailable" },
       result: { runnerId, eventId: 1, bib: "A1001", name: "Aina Putri", distance: "5K", status: "finished",
@@ -86,7 +86,7 @@ describe("Strava-first recap controls", () => {
     fetcher.mockResolvedValueOnce(Response.json(official));
     await renderRecap();
 
-    expect(container.querySelectorAll("nav[aria-label='Recap pages'] button")).toHaveLength(7);
+    expect(container.querySelectorAll("nav[aria-label='Recap pages'] button")).toHaveLength(6);
     expect(container.textContent).toContain("Hi Aina");
     await click("Distance");
     expect(container.textContent).toContain("5.0");
@@ -126,32 +126,13 @@ describe("Strava-first recap controls", () => {
     expect(container.textContent).not.toMatch(/finisher|average pace/i);
   });
 
-  it("keeps Strava connection controls outside an official Wrapped", async () => {
-    const official: OfficialWrappedPayload = {
-      kind: "official", registration, photos: [], strava: { state: "unavailable" },
-      result: { runnerId, eventId: 1, bib: "A1001", name: "Aina Putri", distance: "5K", status: "finished",
-        finishTimeMs: 1_999_000, netTimeMs: 1_990_000, overallRank: 12, division: "F30", divisionRank: 4,
-        gender: "F", genderRank: 9, checkpoints: [], sourceUrl: null },
-    };
-    await renderRecap(official);
-    await click("Context");
+  it("removes the Strava context page from the Wrapped story", async () => {
+    await renderRecap(ready);
 
-    expect(container.querySelector('form[action="/api/strava/connect"]')).toBeNull();
-    expect(container.querySelector(`a[href="/runners/${runnerId}/strava"]`)?.textContent).toMatch(/strava/i);
-    expect(container.textContent).toContain("Your official race data powers this Wrapped");
-  });
-
-  it("does not render Strava controls inside Wrapped when an activity is connected", async () => {
-    await renderRecap({
-      kind: "official", registration, photos: [], strava: ready,
-      result: { runnerId, eventId: 1, bib: "A1001", name: "Aina Putri", distance: "5K", status: "finished",
-        finishTimeMs: 1_999_000, netTimeMs: 1_990_000, overallRank: 12, division: "F30", divisionRank: 4,
-        gender: "F", genderRank: 9, checkpoints: [], sourceUrl: null },
-    });
-    await click("Context");
-
-    expect(container.querySelector(".strava-card")).toBeNull();
-    expect(container.querySelector(`a[href="/runners/${runnerId}/strava"]`)).not.toBeNull();
+    expect(container.querySelectorAll("nav[aria-label='Recap pages'] button")).toHaveLength(6);
+    expect(container.textContent).not.toContain("Context");
+    expect(container.textContent).not.toContain("Your Strava activity");
+    expect(container.querySelector(`a[href="/runners/${runnerId}/strava"]`)).toBeNull();
   });
 
   it("shows official ScoreNow rankings in the race stats scene", async () => {
@@ -171,15 +152,6 @@ describe("Strava-first recap controls", () => {
     expect(container.textContent).toContain("Gender rank");
     expect(container.textContent).toContain("9");
   });
-  it("keeps Strava management outside a ready Wrapped", async () => {
-    await renderRecap(ready);
-    await click("Context");
-
-    expect(container.querySelector(".strava-card")).toBeNull();
-    expect(container.querySelector('button')?.textContent).not.toContain("Disconnect Strava");
-    expect(container.querySelector(`a[href="/runners/${runnerId}/strava"]`)).not.toBeNull();
-  });
-
   it("shows a failed Wrapped without offering an import retry that cannot run", async () => {
     fetcher.mockResolvedValueOnce(Response.json({ state: "failed", registration }));
     await renderRecap();

@@ -18,7 +18,7 @@ import { exportWrapped } from "@/lib/exportWrapped";
 import { decorationUrl, recapDecorations } from "@/lib/recapDecorations";
 import { isDemoResult } from "@/lib/demoResult";
 
-const pages = ["Intro", "Your race", "Distance", "Splits", "Context", "Photos", "Save"] as const;
+const pages = ["Intro", "Your race", "Distance", "Splits", "Photos", "Save"] as const;
 const slideMs = 6500;
 
 function CountUp({ value, decimals = 0 }: { value: number; decimals?: number }) {
@@ -101,7 +101,7 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
     const feedback = callbackFeedback(window.location.href);
     let cancelled = false;
     if (feedback) queueMicrotask(() => {
-      if (!cancelled) { setStravaFeedback(feedback); setSlide(4); }
+      if (!cancelled) { setStravaFeedback(feedback); setSlide(3); }
     });
     return () => { cancelled = true; };
   }, []);
@@ -129,7 +129,7 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   useEffect(() => () => exportRequest.current?.abort(), []);
   useEffect(() => { if (!payload || isOfficial(payload) || !["authorizing", "importing", "building"].includes(payload.state)) return; const timer = window.setTimeout(refresh, 5000); return () => window.clearTimeout(timer); }, [payload, refresh]);
   useEffect(() => {
-    const key = (event: KeyboardEvent) => { if (dialog.current?.open || event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,button,a,[contenteditable]"))) return; if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); setSlide((s) => Math.max(0, Math.min(6, s + (event.key === "ArrowRight" ? 1 : -1)))); } };
+    const key = (event: KeyboardEvent) => { if (dialog.current?.open || event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,button,a,[contenteditable]"))) return; if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); setSlide((s) => Math.max(0, Math.min(5, s + (event.key === "ArrowRight" ? 1 : -1)))); } };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, []);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [slide]);
@@ -159,7 +159,7 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   const pace = displayedPace === null ? "Pace unavailable" : `${formatMmSs(displayedPace)} /km`;
   const readySnapshot = !isOfficial(payload) && payload.state === "ready" ? payload.snapshot : null;
   const chartSplits = readySnapshot?.splits ?? performance.splits.flatMap((item, index) => item.splitMs === null ? [] : [{ kilometer: index + 1, distanceMeters: item.distanceMeters ?? 0, movingSeconds: item.splitMs / 1000, elapsedSeconds: (item.elapsedMs ?? item.splitMs) / 1000, averageSpeedMps: 0, paceSecondsPerKm: item.distanceMeters ? item.splitMs / 1000 / (item.distanceMeters / 1000) : null }]);
-  return <main className={`story story-${slide}`} onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={(e) => { if (!touch.current || dialog.current?.open) return; const dx=e.changedTouches[0].clientX-touch.current.x,dy=e.changedTouches[0].clientY-touch.current.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)setSlide((s)=>Math.max(0,Math.min(6,s+(dx<0?1:-1))));touch.current=null; }}>
+  return <main className={`story story-${slide}`} onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={(e) => { if (!touch.current || dialog.current?.open) return; const dx=e.changedTouches[0].clientX-touch.current.x,dy=e.changedTouches[0].clientY-touch.current.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)setSlide((s)=>Math.max(0,Math.min(5,s+(dx<0?1:-1))));touch.current=null; }}>
     <header className="story-header"><Link href="/">← Your races</Link><span>{registration.event.name}</span><button className={`story-play${paused ? " is-paused" : ""}`} aria-label={paused ? "Play recap" : "Pause recap"} aria-pressed={paused} onClick={() => setPaused((value) => !value)} /></header>
     <StoryProgress current={slide} count={pages.length} labels={pages} onSelect={setSlide} running={!paused && !selected} durationMs={slideMs} onComplete={() => setSlide((s) => Math.min(pages.length - 1, s + 1))} />
     {stravaFeedback && <p className="strava-callback" role="status">{stravaFeedback.notice}</p>}
@@ -169,18 +169,17 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
       {slide===1&&<div className="story-scene scene-finisher" style={model.photos[0] ? { "--hero-photo": `url(${JSON.stringify(model.photos[0].photo_url)})` } as CSSProperties : undefined}><p className="scene-label">Your race</p><h1 ref={heading} tabIndex={-1}><span>{model.source==="strava"?"Recorded activity":demo?"Demo result":model.outcome==="finished"?"Official result":"Race record"}</span></h1><p className="story-intro">{model.source==="strava"?"Your recorded activity, in numbers and photos.":demo?"Sample race data for this demonstration, not a real race record.":outcomeCopy[model.outcome]}</p><p>{registration.event.category} · BIB {registration.runner.bibNumber??"unassigned"}</p><Image className="decoration decoration-finisher-badge" src={decorationUrl(recapDecorations.finisher[0])} width={360} height={360} alt="" /></div>}
       {slide===2&&<div className="story-scene scene-distance"><p className="scene-label">Distance</p><h2 ref={heading} tabIndex={-1}>Your recorded distance.</h2><div className="distance-number"><CountUp value={performance.distanceMeters/1000} decimals={1} /><span>km</span></div><div className="stat-pair"><div><strong>{time}</strong><span>{estimated ? "Estimated demo time" : demo?"Demo time":model.source==="official"?"Official time":"Moving time"}</span></div><div><strong>{pace}</strong>{displayedPace!==null&&<span>{estimated ? "Estimated demo pace" : "Average pace"}</span>}</div>{readySnapshot&&<div><strong>{formatMmSs(readySnapshot.elapsedTimeSeconds)}</strong><span>Elapsed time</span></div>}</div>{estimated&&<p className="subtle" role="note">Demo timing is shown because this race record has no published finish time.</p>}{model.source === "official" && <dl className="official-rankings"><div><dt>Overall rank</dt><dd>{performance.overallRank ?? "Unavailable"}</dd></div><div><dt>Category rank</dt><dd>{performance.divisionRank ?? "Unavailable"}</dd></div><div><dt>Gender rank</dt><dd>{performance.genderRank ?? "Unavailable"}</dd></div></dl>}</div>}
       {slide===3&&<div className="story-scene scene-splits"><p className="scene-label">Splits</p><h2 ref={heading} tabIndex={-1}>Race splits</h2>{model.source === "official" ? <OfficialCheckpointList checkpoints={performance.splits} /> : <StravaSplitChart splits={chartSplits} fastestKilometer={readySnapshot?.fastestKilometer??null} paceTrend={readySnapshot?.paceTrend??null} />}</div>}
-      {slide===4&&<div className="story-scene scene-context"><p className="scene-label">Race context</p><h2 ref={heading} tabIndex={-1}>Official race context</h2><RunnerFeedback kind="empty" title="Your official race data powers this Wrapped."><p>Strava setup and connection controls live outside this recap.</p><Link className="button" href={`/runners/${encodeURIComponent(runnerId)}/strava`} prefetch={false}>Manage Strava connection</Link></RunnerFeedback></div>}
-      {slide === 5 && <div className="story-scene scene-photos">
+      {slide === 4 && <div className="story-scene scene-photos">
         <h2 ref={heading} tabIndex={-1}>Caught<br /><span>in the moment.</span></h2>
         {model.photos.length ? <div className="photo-grid">{model.photos.map(photo =>
           <RacePhoto key={`${photo.source}-${photo.id}`} photo={photo} onOpen={() => setSelected(photo)} />)}
         </div> : <RunnerFeedback kind="empty" title="No photos in this recap yet."><p>Your race statistics are still here.</p></RunnerFeedback>}
         <Link className="story-photo-link" href={`/runners/${encodeURIComponent(runnerId)}/photos`} prefetch={false}>Manage my photos</Link>
       </div>}
-      {slide===6&&<div className="story-scene scene-share"><p className="scene-label">Share</p><span className="share-year" aria-hidden="true">{registration.event.date.slice(0,4)}</span><SharePreview payload={payload} /><button className="save-button" onClick={save} disabled={saving}>{saving?"Preparing image…":"Save image"}</button><Link className="share-back" href="/">Back to my races</Link><p className="subtle">1080 × 1350 PNG</p></div>}
+      {slide===5&&<div className="story-scene scene-share"><p className="scene-label">Share</p><span className="share-year" aria-hidden="true">{registration.event.date.slice(0,4)}</span><SharePreview payload={payload} /><button className="save-button" onClick={save} disabled={saving}>{saving?"Preparing image…":"Save image"}</button><Link className="share-back" href="/">Back to my races</Link><p className="subtle">1080 × 1350 PNG</p></div>}
     </section>
     <StoryControls current={slide} count={pages.length} onPrevious={()=>setSlide((s)=>s-1)} onNext={()=>setSlide((s)=>s+1)} />
-    <p className="export-notice" role="status">{notice}</p>{model.source==="strava"&&<p className="strava-attribution">Powered by Strava</p>}
+    <p className="export-notice" role="status">{notice}</p>
     <dialog ref={dialog} className="photo-dialog" onClose={()=>setSelected(null)} onClick={(e)=>{if(e.target===dialog.current)dialog.current.close();}}><button autoFocus onClick={()=>dialog.current?.close()}>Close photo</button>{selected && <RacePhoto key={`${selected.source}-${selected.id}`} photo={selected} />}</dialog>
   </main>;
 }
