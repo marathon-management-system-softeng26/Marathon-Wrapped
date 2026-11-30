@@ -1937,6 +1937,9 @@ body:has(.story-state) {
 .scene-photos .photo-button:first-child {
   grid-row: span 2;
 }
+.scene-photos .photo-button img {
+  object-position: center 28%;
+}
 .scene-photos .photo-button span {
   font-size: 0.7rem;
 }
