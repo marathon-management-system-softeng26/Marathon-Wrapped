@@ -1937,6 +1937,9 @@ body:has(.story-state) {
 .scene-photos .photo-button:first-child {
   grid-row: span 2;
 }
+.scene-photos .photo-button img {
+  object-position: center 28%;
+}
 .scene-photos .photo-button span {
   font-size: 0.7rem;
 }
@@ -2483,4 +2486,162 @@ body:has(.story-state) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
   }
+}
+
+/* ---- Wrapped motion: each slide owns a colour, one entrance sequence per slide ---- */
+@property --wrap-a { syntax: "<color>"; inherits: true; initial-value: #dd063b; }
+@property --wrap-b { syntax: "<color>"; inherits: true; initial-value: #76051d; }
+.story {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 72% 15%, rgba(255, 246, 236, 0.16), transparent 34%),
+    linear-gradient(150deg, var(--wrap-a) 0%, var(--wrap-b) 100%);
+  transition: --wrap-a 0.8s ease, --wrap-b 0.8s ease;
+}
+.story.story-1 { --wrap-a: #2a2fd6; --wrap-b: #0c104c; }
+.story.story-2 { --wrap-a: #5212c9; --wrap-b: #1b0650; }
+.story.story-3 { --wrap-a: #c43a0a; --wrap-b: #5e1603; }
+.story.story-4 { --wrap-a: #6d1062; --wrap-b: #2a0526; }
+.story.story-5 { --wrap-a: #07706a; --wrap-b: #022b28; }
+.story::after {
+  position: fixed;
+  z-index: -1;
+  top: -22vmax;
+  left: -26vmax;
+  width: 72vmax;
+  height: 72vmax;
+  border-radius: 50%;
+  content: "";
+  background: radial-gradient(circle, rgba(255, 246, 236, 0.17), transparent 62%);
+  pointer-events: none;
+  animation: wrap-drift 16s ease-in-out infinite alternate;
+}
+@keyframes wrap-drift {
+  to { transform: translate(48vw, 62vh) scale(1.25); }
+}
+
+/* Progress bars fill like stories and advance the recap when full */
+.story-tabs span { overflow: hidden; border-radius: 4px; }
+.story-tabs span.running {
+  background: linear-gradient(to right, var(--cream) 50%, rgba(255, 246, 236, 0.3) 50%) 100% 0 / 200% 100% no-repeat;
+  animation: tab-fill linear forwards;
+}
+.story-tabs span.running.paused { animation-play-state: paused; }
+@keyframes tab-fill { to { background-position: 0 0; } }
+.story-play {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 246, 236, 0.16);
+  cursor: pointer;
+}
+.story-play::before,
+.story-play::after {
+  position: absolute;
+  top: 12px;
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  content: "";
+  background: var(--cream);
+}
+.story-play::before { left: 13px; }
+.story-play::after { left: 19px; }
+.story-play.is-paused::before {
+  left: 14px;
+  width: 0;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-block: 6px solid transparent;
+  border-left: 10px solid var(--cream);
+}
+.story-play.is-paused::after { display: none; }
+
+/* Entrance sequence: headline first, then each line of content */
+.story-scene > :not(.decoration) {
+  animation: wrap-rise 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.story-scene > :nth-child(2) { animation-delay: 0.08s; }
+.story-scene > :nth-child(3) { animation-delay: 0.22s; }
+.story-scene > :nth-child(4) { animation-delay: 0.34s; }
+.story-scene > :nth-child(5) { animation-delay: 0.46s; }
+.story-scene > :nth-child(n + 6) { animation-delay: 0.58s; }
+.story-scene > :is(h1, h2) {
+  animation-name: wrap-headline;
+  animation-duration: 0.85s;
+}
+.story-scene > .decoration {
+  animation: wrap-pop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both;
+}
+@keyframes wrap-rise {
+  from { opacity: 0; transform: translateY(28px); }
+}
+@keyframes wrap-headline {
+  from { opacity: 0; transform: translateY(60px) skewY(6deg); }
+}
+@keyframes wrap-pop {
+  from { opacity: 0; transform: scale(0.4); }
+}
+.official-rankings > div { animation: wrap-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.official-rankings > div:nth-child(1) { animation-delay: 0.9s; }
+.official-rankings > div:nth-child(2) { animation-delay: 1.02s; }
+.official-rankings > div:nth-child(3) { animation-delay: 1.14s; }
+
+/* "Your race" uses the runner's own photo, toned to the slide colour */
+.scene-finisher::before {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--wrap-a) 35%, transparent), color-mix(in srgb, var(--wrap-b) 92%, transparent) 68%, var(--wrap-b)),
+    var(--hero-photo, url("/photos/demo-race.jpg")) center 22% / cover no-repeat;
+  animation: wrap-zoom 9s ease-out both;
+}
+@keyframes wrap-zoom {
+  from { transform: scale(1.12); }
+}
+
+/* Photos land like a collage, without text badges */
+.scene-photos .photo-grid > * {
+  animation: wrap-photo 0.75s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+}
+.scene-photos .photo-grid > :nth-child(1) { animation-delay: 0.3s; --tilt: -7deg; }
+.scene-photos .photo-grid > :nth-child(2) { animation-delay: 0.45s; --tilt: 9deg; }
+.scene-photos .photo-grid > :nth-child(3) { animation-delay: 0.6s; --tilt: -10deg; }
+.scene-photos .photo-grid > :nth-child(4) { animation-delay: 0.75s; --tilt: 8deg; }
+.scene-photos .photo-grid > :nth-child(n + 5) { animation-delay: 0.9s; --tilt: -6deg; }
+@keyframes wrap-photo {
+  from { opacity: 0; transform: translateY(40px) scale(0.7) rotate(var(--tilt, -6deg)); }
+}
+.scene-photos .photo-button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-tabs span.running { background: var(--cream); }
+  .story::after { display: none; }
+}
+
+/* Between slides: a short focus pull; the distance figure lands from large to its final size */
+.story-content { animation: wrap-focus 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes wrap-focus {
+  from { opacity: 0; filter: blur(12px); transform: scale(1.04); }
+}
+.story-scene > .distance-number {
+  transform-origin: left bottom;
+  animation: wrap-slam 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+@keyframes wrap-slam {
+  from { opacity: 0; transform: scale(2.2); }
+}
+.story .story-controls {
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--wrap-b) 96%, transparent) 34%);
 }
