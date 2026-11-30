@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shareModel } from "@/lib/shareModel";
+import { DEMO_RESULT_SOURCE } from "@/lib/demoResult";
 import { personalPhoto, privateFields, ready, registration, snapshot } from "./fixtures/stravaWrapped";
 import type { OfficialWrappedPayload } from "@/lib/wrappedPayload";
 
@@ -12,6 +13,12 @@ const official: OfficialWrappedPayload = { kind: "official", registration, photo
 describe("share composition", () => {
   it("composes an official-only finished result", () => {
     expect(shareModel(official)).toMatchObject({ source: "official", outcome: "finished", distance: "5.0 km", time: "33:10", pace: "6:38 /km", attribution: "Official race result" });
+  });
+
+  it("labels a seeded demonstration result as demo data, never as official", () => {
+    expect(shareModel({ ...official, result: { ...official.result, sourceUrl: DEMO_RESULT_SOURCE } }))
+      .toMatchObject({ demo: true, attribution: "Demo result, not a real race record" });
+    expect(shareModel(official)).toMatchObject({ demo: false });
   });
 
   it("exports every official checkpoint with its published split and elapsed values", () => {
@@ -47,6 +54,7 @@ describe("share composition", () => {
       splitNote: null,
       source: "strava",
       outcome: "finished",
+      demo: false,
       attribution: "Powered by Strava",
     });
   });

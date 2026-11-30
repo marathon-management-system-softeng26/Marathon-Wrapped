@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import SharePreview from "./SharePreview";
 import StravaCard from "./StravaCard";
 import StravaSplitChart from "./StravaSplitChart";
@@ -16,8 +16,27 @@ import { formatMmSs } from "@/lib/format";
 import { shareModel } from "@/lib/shareModel";
 import { exportWrapped } from "@/lib/exportWrapped";
 import { decorationUrl, recapDecorations } from "@/lib/recapDecorations";
+import { isDemoResult } from "@/lib/demoResult";
 
 const pages = ["Intro", "Your race", "Distance", "Splits", "Context", "Photos", "Save"] as const;
+const slideMs = 6500;
+
+function CountUp({ value, decimals = 0 }: { value: number; decimals?: number }) {
+  const [animate] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [shown, setShown] = useState(animate ? 0 : value);
+  useEffect(() => {
+    if (!animate) return;
+    let frame = 0; const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 1100);
+      setShown(value * (1 - Math.pow(1 - progress, 3)));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [animate, value]);
+  return <>{(animate ? shown : value).toFixed(decimals)}</>;
+}
 const workflowTitles: Record<Exclude<StravaFirstWrappedPayload["state"], "ready">, string> = {
   setup_required: "Connect Strava to create your Wrapped", authorizing: "Waiting for Strava authorization", importing: "Finding your race activity",
   needs_confirmation: "Choose your race activity", no_match: "No matching race activity found", building: "Building your Wrapped",
@@ -56,6 +75,7 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   const [stravaFeedback, setStravaFeedback] = useState<{ notice: string; path: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Photo | null>(null);
+  const [paused, setPaused] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const loaded = useRef<string | null>(null);
@@ -131,6 +151,7 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
 
   const { registration, performance } = model;
   const firstName = registration.runner.name.trim().split(/\s+/)[0] || "Runner";
+  const demo = isOfficial(payload) && isDemoResult(payload.result.sourceUrl);
   const estimated = performance.elapsedMs === null && performance.estimatedElapsedMs !== null;
   const displayedElapsedMs = performance.elapsedMs ?? (model.source === "official" ? performance.estimatedElapsedMs : null);
   const displayedPace = performance.averagePaceSecondsPerKm ?? (model.source === "official" && displayedElapsedMs !== null ? displayedElapsedMs / 1000 / (performance.distanceMeters / 1000) : null);
@@ -139,14 +160,14 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   const readySnapshot = !isOfficial(payload) && payload.state === "ready" ? payload.snapshot : null;
   const chartSplits = readySnapshot?.splits ?? performance.splits.flatMap((item, index) => item.splitMs === null ? [] : [{ kilometer: index + 1, distanceMeters: item.distanceMeters ?? 0, movingSeconds: item.splitMs / 1000, elapsedSeconds: (item.elapsedMs ?? item.splitMs) / 1000, averageSpeedMps: 0, paceSecondsPerKm: item.distanceMeters ? item.splitMs / 1000 / (item.distanceMeters / 1000) : null }]);
   return <main className={`story story-${slide}`} onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={(e) => { if (!touch.current || dialog.current?.open) return; const dx=e.changedTouches[0].clientX-touch.current.x,dy=e.changedTouches[0].clientY-touch.current.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)setSlide((s)=>Math.max(0,Math.min(6,s+(dx<0?1:-1))));touch.current=null; }}>
-    <header className="story-header"><Link href="/">← Your races</Link><span>{registration.event.name}</span></header>
-    <StoryProgress current={slide} count={pages.length} labels={pages} onSelect={setSlide} />
+    <header className="story-header"><Link href="/">← Your races</Link><span>{registration.event.name}</span><button className={`story-play${paused ? " is-paused" : ""}`} aria-label={paused ? "Play recap" : "Pause recap"} aria-pressed={paused} onClick={() => setPaused((value) => !value)} /></header>
+    <StoryProgress current={slide} count={pages.length} labels={pages} onSelect={setSlide} running={!paused && !selected} durationMs={slideMs} onComplete={() => setSlide((s) => Math.min(pages.length - 1, s + 1))} />
     {stravaFeedback && <p className="strava-callback" role="status">{stravaFeedback.notice}</p>}
     {payload.photoWarning && <p className="photo-warning" role="status">{payload.photoWarning}</p>}
     <section className="story-content" key={slide}>
       {slide===0&&<div className="story-scene scene-intro"><p className="scene-label">{registration.event.name}</p><h1 ref={heading} tabIndex={-1}>Hi <span>{firstName}</span>,<br />here goes your <span>Fun Wrapped</span></h1><Image className="decoration decoration-intro-shoe" src={decorationUrl(recapDecorations.intro[0])} width={180} height={180} alt="" /><Image className="decoration decoration-intro-runner" src={decorationUrl(recapDecorations.intro[1])} width={430} height={430} alt="" priority /></div>}
-      {slide===1&&<div className="story-scene scene-finisher"><p className="scene-label">Your race</p><h1 ref={heading} tabIndex={-1}><span>{model.source==="strava"?"Recorded activity":model.outcome==="finished"?"Official result":"Race record"}</span></h1><p className="story-intro">{model.source==="strava"?"Your recorded activity, in numbers and photos.":outcomeCopy[model.outcome]}</p><p>{registration.event.category} · BIB {registration.runner.bibNumber??"unassigned"}</p><Image className="decoration decoration-finisher-badge" src={decorationUrl(recapDecorations.finisher[0])} width={360} height={360} alt="" /></div>}
-      {slide===2&&<div className="story-scene scene-distance"><p className="scene-label">Distance</p><h2 ref={heading} tabIndex={-1}>Your recorded distance.</h2><div className="distance-number">{(performance.distanceMeters/1000).toFixed(1)}<span>km</span></div><div className="stat-pair"><div><strong>{time}</strong><span>{estimated ? "Estimated demo time" : model.source==="official"?"Official time":"Moving time"}</span></div><div><strong>{pace}</strong>{displayedPace!==null&&<span>{estimated ? "Estimated demo pace" : "Average pace"}</span>}</div>{readySnapshot&&<div><strong>{formatMmSs(readySnapshot.elapsedTimeSeconds)}</strong><span>Elapsed time</span></div>}</div>{estimated&&<p className="subtle" role="note">Demo timing is shown because this race record has no published finish time.</p>}{model.source === "official" && <dl className="official-rankings"><div><dt>Overall rank</dt><dd>{performance.overallRank ?? "Unavailable"}</dd></div><div><dt>Category rank</dt><dd>{performance.divisionRank ?? "Unavailable"}</dd></div><div><dt>Gender rank</dt><dd>{performance.genderRank ?? "Unavailable"}</dd></div></dl>}</div>}
+      {slide===1&&<div className="story-scene scene-finisher" style={model.photos[0] ? { "--hero-photo": `url(${JSON.stringify(model.photos[0].photo_url)})` } as CSSProperties : undefined}><p className="scene-label">Your race</p><h1 ref={heading} tabIndex={-1}><span>{model.source==="strava"?"Recorded activity":demo?"Demo result":model.outcome==="finished"?"Official result":"Race record"}</span></h1><p className="story-intro">{model.source==="strava"?"Your recorded activity, in numbers and photos.":demo?"Sample race data for this demonstration, not a real race record.":outcomeCopy[model.outcome]}</p><p>{registration.event.category} · BIB {registration.runner.bibNumber??"unassigned"}</p><Image className="decoration decoration-finisher-badge" src={decorationUrl(recapDecorations.finisher[0])} width={360} height={360} alt="" /></div>}
+      {slide===2&&<div className="story-scene scene-distance"><p className="scene-label">Distance</p><h2 ref={heading} tabIndex={-1}>Your recorded distance.</h2><div className="distance-number"><CountUp value={performance.distanceMeters/1000} decimals={1} /><span>km</span></div><div className="stat-pair"><div><strong>{time}</strong><span>{estimated ? "Estimated demo time" : demo?"Demo time":model.source==="official"?"Official time":"Moving time"}</span></div><div><strong>{pace}</strong>{displayedPace!==null&&<span>{estimated ? "Estimated demo pace" : "Average pace"}</span>}</div>{readySnapshot&&<div><strong>{formatMmSs(readySnapshot.elapsedTimeSeconds)}</strong><span>Elapsed time</span></div>}</div>{estimated&&<p className="subtle" role="note">Demo timing is shown because this race record has no published finish time.</p>}{model.source === "official" && <dl className="official-rankings"><div><dt>Overall rank</dt><dd>{performance.overallRank ?? "Unavailable"}</dd></div><div><dt>Category rank</dt><dd>{performance.divisionRank ?? "Unavailable"}</dd></div><div><dt>Gender rank</dt><dd>{performance.genderRank ?? "Unavailable"}</dd></div></dl>}</div>}
       {slide===3&&<div className="story-scene scene-splits"><p className="scene-label">Splits</p><h2 ref={heading} tabIndex={-1}>Race splits</h2>{model.source === "official" ? <OfficialCheckpointList checkpoints={performance.splits} /> : <StravaSplitChart splits={chartSplits} fastestKilometer={readySnapshot?.fastestKilometer??null} paceTrend={readySnapshot?.paceTrend??null} />}</div>}
       {slide===4&&<div className="story-scene scene-context"><p className="scene-label">Race context</p><h2 ref={heading} tabIndex={-1}>Official race context</h2><RunnerFeedback kind="empty" title="Your official race data powers this Wrapped."><p>Strava setup and connection controls live outside this recap.</p><Link className="button" href={`/runners/${encodeURIComponent(runnerId)}/strava`} prefetch={false}>Manage Strava connection</Link></RunnerFeedback></div>}
       {slide === 5 && <div className="story-scene scene-photos">

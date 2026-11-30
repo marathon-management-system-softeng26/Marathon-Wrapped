@@ -37,7 +37,7 @@ async function renderShareModel(
   ctx.font = '800 112px "Bricolage", sans-serif';
   ctx.fillText(distanceUnit, 540, 645, 650);
   ctx.font = '700 31px "Bricolage", sans-serif';
-  ctx.fillText(`${model.time}${model.source === "official" ? " official time" : " moving time"}`, 540, 725, 650);
+  ctx.fillText(`${model.time}${model.demo ? " demo time" : model.source === "official" ? " official time" : " moving time"}`, 540, 725, 650);
   ctx.fillText(model.pace.includes("unavailable") ? model.pace : `${model.pace} average pace`, 540, 775, 650);
   ctx.fillText(model.bib ? `${model.name} · BIB ${model.bib}` : model.name, 540, 1025, 650);
   ctx.font = '700 24px "Bricolage", sans-serif';
