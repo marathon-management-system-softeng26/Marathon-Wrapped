@@ -955,16 +955,6 @@ td small {
   gap: 4px;
   font-size: 0.875rem;
 }
-.strava-attribution {
-  position: relative;
-  z-index: 11;
-  margin: 0 0 8px;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 0.8125rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
 .story-state {
   padding-top: 60px;
 }
@@ -1893,30 +1883,6 @@ body:has(.story-state) {
   right: -55px;
   rotate: 8deg;
 }
-.scene-context h2 {
-  margin-top: 55px;
-}
-.scene-context .enrichment {
-  position: relative;
-  z-index: 3;
-  max-width: 100%;
-  margin-top: 36px;
-  border-radius: 14px;
-  padding: 24px;
-}
-.scene-context .enrichment h3 {
-  color: var(--red);
-}
-.decoration-context-watch {
-  top: -58px;
-  right: -54px;
-  rotate: 9deg;
-}
-.decoration-context-card {
-  right: -60px;
-  bottom: -150px;
-  rotate: 8deg;
-}
 .scene-photos h2 {
   margin-top: 42px;
 }
@@ -2212,11 +2178,8 @@ body:has(.story-state) {
   }
 }
 
-/* Activity controls use the recap's existing cream panels and race-red actions. */
-.scene-context .strava-card { max-width: 700px; text-align: left; min-width: 0; }
+/* Activity controls use the existing cream panels and race-red actions. */
 .strava-card h3 { font-family: Bricolage, Arial, sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; }
-.story-4 .story-content { min-height: 0; padding-bottom: 24px; }
-.story-4 .story-controls { position: relative; inset: auto; transform: none; margin-inline: auto; background: transparent; }
 .strava-card p { max-width: 65ch; }
 .strava-card .strava-baseline { font-size: 0.9rem; line-height: 1.5; }
 .strava-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
@@ -2233,12 +2196,7 @@ body:has(.story-state) {
 .strava-card .metric-list dd { margin: 0; flex-shrink: 0; }
 .strava-feedback:empty { margin: 0; }
 .strava-feedback { font-size: 0.95rem; }
-.strava-callback { position: relative; z-index: 4; width: min(calc(100% - 44px), 476px); max-width: none; margin: 16px auto 0; }
-@media (min-width: 900px) {
-  .strava-callback { width: min(calc(100% - 96px), 1180px); }
-}
 @media (max-width: 700px) {
-  .scene-context .strava-card { padding: 22px; }
   .strava-actions { flex-direction: column; align-items: stretch; }
   .strava-actions button { width: 100%; }
 }
