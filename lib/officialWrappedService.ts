@@ -41,7 +41,8 @@ export function composeOfficialWrapped(
 }
 
 function normalizeRow(row: OfficialRow): OfficialRecap {
-  const checkpoints = row.mock_splits?.length
+  const finished = row.status === "finished";
+  const checkpoints = finished && row.mock_splits?.length
     ? row.mock_splits.map((split) => ({
       sequence: split.kilometer,
       label: `Km ${split.kilometer}`,
@@ -68,8 +69,8 @@ function normalizeRow(row: OfficialRow): OfficialRecap {
     status: row.status,
     finishTimeMs: row.finish_time_ms,
     netTimeMs: row.net_time_ms,
-    mockFinishTimeMs: row.mock_finish_time_ms ?? null,
-    mockNetTimeMs: row.mock_net_time_ms ?? null,
+    mockFinishTimeMs: finished ? row.mock_finish_time_ms ?? null : null,
+    mockNetTimeMs: finished ? row.mock_net_time_ms ?? null : null,
     overallRank: row.overall_rank,
     division: row.division,
     divisionRank: row.division_rank,
@@ -99,7 +100,7 @@ async function loadLegacyOfficial(userId: string, runnerId: string): Promise<Off
     mockFinishTimeMs: null, mockNetTimeMs: null,
     overallRank: finished ? stats.overall_rank : null, division: stats.category,
     divisionRank: finished ? stats.category_rank : null, gender: stats.gender, genderRank: null,
-    checkpoints: finished ? checkpoints : [], sourceUrl: null,
+    checkpoints: stats.start_status === "dns" ? [] : checkpoints, sourceUrl: null,
   };
   let strava: OfficialWrappedPayload["strava"] = { state: "unavailable" };
   try { strava = await getStravaWrappedForUser(userId, runnerId); } catch { /* optional */ }

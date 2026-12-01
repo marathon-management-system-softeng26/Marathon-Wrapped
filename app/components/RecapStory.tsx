@@ -47,7 +47,7 @@ const stravaStates: Record<StravaFirstWrappedPayload["state"], WrappedPayloadStr
   no_match: "no_match", building: "importing", ready: "connected", failed: "unavailable", reauth_required: "reauthorize_required",
 };
 const outcomeCopy = {
-  finished: "You crossed the finish with an official result.", dnf: "Your official result says you did not finish.",
+  finished: "You crossed the finish with an official result.", dnf: "Unfortunately, you did not finish.",
   dns: "Your official result says you did not start.", dq: "Your official result was marked disqualified.",
   unknown: "Your official race record is available.",
 } as const;
@@ -152,6 +152,7 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   const { registration, performance } = model;
   const firstName = registration.runner.name.trim().split(/\s+/)[0] || "Runner";
   const demo = isOfficial(payload) && isDemoResult(payload.result.sourceUrl);
+  const didNotFinish = model.outcome === "dnf";
   const estimated = performance.elapsedMs === null && performance.estimatedElapsedMs !== null;
   const displayedElapsedMs = performance.elapsedMs ?? (model.source === "official" ? performance.estimatedElapsedMs : null);
   const displayedPace = performance.averagePaceSecondsPerKm ?? (model.source === "official" && displayedElapsedMs !== null ? displayedElapsedMs / 1000 / (performance.distanceMeters / 1000) : null);
@@ -166,7 +167,13 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
     {payload.photoWarning && <p className="photo-warning" role="status">{payload.photoWarning}</p>}
     <section className="story-content" key={slide}>
       {slide===0&&<div className="story-scene scene-intro"><p className="scene-label">{registration.event.name}</p><h1 ref={heading} tabIndex={-1}>Hi <span>{firstName}</span>,<br />here goes your <span>Fun Wrapped</span></h1><Image className="decoration decoration-intro-shoe" src={decorationUrl(recapDecorations.intro[0])} width={180} height={180} alt="" /><Image className="decoration decoration-intro-runner" src={decorationUrl(recapDecorations.intro[1])} width={430} height={430} alt="" priority /></div>}
-      {slide===1&&<div className="story-scene scene-finisher" style={model.photos[0] ? { "--hero-photo": `url(${JSON.stringify(model.photos[0].photo_url)})` } as CSSProperties : undefined}><p className="scene-label">Your race</p><h1 ref={heading} tabIndex={-1}><span>{model.source==="strava"?"Recorded activity":demo?"Demo result":model.outcome==="finished"?"Official result":"Race record"}</span></h1><p className="story-intro">{model.source==="strava"?"Your recorded activity, in numbers and photos.":demo?"Sample race data for this demonstration, not a real race record.":outcomeCopy[model.outcome]}</p><p>{registration.event.category} · BIB {registration.runner.bibNumber??"unassigned"}</p><Image className="decoration decoration-finisher-badge" src={decorationUrl(recapDecorations.finisher[0])} width={360} height={360} alt="" /></div>}
+      {slide === 1 && <div className="story-scene scene-finisher" style={model.photos[0] ? { "--hero-photo": `url(${JSON.stringify(model.photos[0].photo_url)})` } as CSSProperties : undefined}>
+        <p className="scene-label">Your race</p>
+        <h1 className={didNotFinish ? "race-outcome-title" : undefined} ref={heading} tabIndex={-1}><span>{didNotFinish ? outcomeCopy.dnf : model.source === "strava" ? "Recorded activity" : demo ? "Demo result" : model.outcome === "finished" ? "Official result" : "Race record"}</span></h1>
+        {(!didNotFinish || demo) && <p className="story-intro">{model.source === "strava" ? "Your recorded activity, in numbers and photos." : demo ? "Sample race data for this demonstration, not a real race record." : outcomeCopy[model.outcome]}</p>}
+        <p>{registration.event.category} · BIB {registration.runner.bibNumber ?? "unassigned"}</p>
+        {!didNotFinish && <Image className="decoration decoration-finisher-badge" src={decorationUrl(recapDecorations.finisher[0])} width={360} height={360} alt="" />}
+      </div>}
       {slide===2&&<div className="story-scene scene-distance"><p className="scene-label">Distance</p><h2 ref={heading} tabIndex={-1}>Your recorded distance.</h2><div className="distance-number"><CountUp value={performance.distanceMeters/1000} decimals={1} /><span>km</span></div><div className="stat-pair"><div><strong>{time}</strong><span>{estimated ? "Estimated demo time" : demo?"Demo time":model.source==="official"?"Official time":"Moving time"}</span></div><div><strong>{pace}</strong>{displayedPace!==null&&<span>{estimated ? "Estimated demo pace" : "Average pace"}</span>}</div>{readySnapshot&&<div><strong>{formatMmSs(readySnapshot.elapsedTimeSeconds)}</strong><span>Elapsed time</span></div>}</div>{estimated&&<p className="subtle" role="note">Demo timing is shown because this race record has no published finish time.</p>}{model.source === "official" && <dl className="official-rankings"><div><dt>Overall rank</dt><dd>{performance.overallRank ?? "Unavailable"}</dd></div><div><dt>Category rank</dt><dd>{performance.divisionRank ?? "Unavailable"}</dd></div><div><dt>Gender rank</dt><dd>{performance.genderRank ?? "Unavailable"}</dd></div></dl>}</div>}
       {slide===3&&<div className="story-scene scene-splits"><p className="scene-label">Splits</p><h2 ref={heading} tabIndex={-1}>Race splits</h2>{model.source === "official" ? <OfficialCheckpointList checkpoints={performance.splits} /> : <StravaSplitChart splits={chartSplits} fastestKilometer={readySnapshot?.fastestKilometer??null} paceTrend={readySnapshot?.paceTrend??null} />}</div>}
       {slide === 4 && <div className="story-scene scene-photos">

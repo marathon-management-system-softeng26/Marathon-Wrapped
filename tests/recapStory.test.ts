@@ -4,6 +4,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RecapStory from "@/app/components/RecapStory";
+import { DEMO_RESULT_SOURCE } from "@/lib/demoResult";
 import { personalPhoto, photo, ready, registration, runnerId } from "./fixtures/stravaWrapped";
 import type { OfficialWrappedPayload, RunnerWrappedPayload } from "@/lib/wrappedPayload";
 
@@ -88,6 +89,8 @@ describe("Strava-first recap controls", () => {
 
     expect(container.querySelectorAll("nav[aria-label='Recap pages'] button")).toHaveLength(6);
     expect(container.textContent).toContain("Hi Aina");
+    await click("Your race");
+    expect(container.querySelector("img.decoration-finisher-badge")).not.toBeNull();
     await click("Distance");
     expect(container.textContent).toContain("5.0");
     expect(container.textContent).toContain("33:10");
@@ -113,17 +116,20 @@ describe("Strava-first recap controls", () => {
     expect(container.textContent).toContain("Finish");
   });
 
-  it("uses outcome-aware copy for an official DNF", async () => {
+  it.each([null, DEMO_RESULT_SOURCE])("shows DNF copy without a finisher badge (source: %s)", async (sourceUrl) => {
     fetcher.mockResolvedValueOnce(Response.json({
       kind: "official", registration, photos: [], strava: { state: "unavailable" },
       result: { runnerId, eventId: 1, bib: "A1001", name: "Aina Putri", distance: "5K", status: "dnf",
         finishTimeMs: null, netTimeMs: null, overallRank: null, division: null, divisionRank: null,
-        gender: null, genderRank: null, checkpoints: [], sourceUrl: null },
+        gender: null, genderRank: null, checkpoints: [], sourceUrl },
     }));
     await renderRecap();
     await click("Your race");
-    expect(container.textContent).toContain("did not finish");
-    expect(container.textContent).not.toMatch(/finisher|average pace/i);
+    const heading = container.querySelector("h1");
+    expect(heading?.textContent).toBe("Unfortunately, you did not finish.");
+    expect(document.activeElement).toBe(heading);
+    expect(container.querySelector("img.decoration-finisher-badge")).toBeNull();
+    if (sourceUrl) expect(container.textContent).toContain("not a real race record");
   });
 
   it("removes the Strava context page from the Wrapped story", async () => {

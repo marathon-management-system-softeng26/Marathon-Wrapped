@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { photo, registration as publishedRegistration, runnerId } from "./fixtures/stravaWrapped";
 import { ownerId, publishedOfficialDatabase } from "./fixtures/stravaWrappedDatabase";
 import { composeOfficialWrapped, getOfficialWrappedForUser, type OfficialRecap } from "@/lib/officialWrappedService";
+import { buildRecapViewModel } from "@/lib/recapViewModel";
 
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
@@ -95,10 +96,10 @@ describe("composeOfficialWrapped", () => {
     ]);
   });
 
-  it("uses persisted demo timing for a non-finisher without replacing the official status", async () => {
+  it.each(["dnf", "dns"])("ignores demo timing for an official %s", async (status) => {
     const db = publishedOfficialDatabase();
     const row = db.tables.official_race_results.at(-1)!;
-    row.status = "dnf";
+    row.status = status;
     row.finish_time_ms = null;
     row.net_time_ms = null;
     row.mock_finish_time_ms = 1_800_000;
@@ -107,18 +108,32 @@ describe("composeOfficialWrapped", () => {
       { kilometer: 1, distanceMeters: 1_000, splitSeconds: 360, elapsedSeconds: 360 },
       { kilometer: 2, distanceMeters: 2_000, splitSeconds: 360, elapsedSeconds: 720 },
     ];
+    row.official_race_checkpoints = status === "dnf"
+      ? [{ sequence: 1, label: "Checkpoint 1", distance_meters: 1_000, displayed_time_ms: 320_000, reported_split_ms: 320_000, reference_label: null }]
+      : [];
     mocks.from.mockImplementation(db.client.from.bind(db.client));
     mocks.getStravaWrappedForUser.mockRejectedValue(new Error("Strava unavailable"));
 
     const payload = await getOfficialWrappedForUser(ownerId, runnerId);
 
-    expect(payload?.result).toMatchObject({
-      status: "dnf",
+    if (!payload) throw new Error("Expected an official recap.");
+    expect(payload.result).toMatchObject({
+      status,
       finishTimeMs: null,
-      mockFinishTimeMs: 1_800_000,
-      mockNetTimeMs: 1_800_000,
+      mockFinishTimeMs: null,
+      mockNetTimeMs: null,
     });
-    expect(payload?.result.checkpoints[0].isMock).toBe(true);
+    expect(buildRecapViewModel(payload).performance).toMatchObject({
+      elapsedMs: null,
+      estimatedElapsedMs: null,
+      averagePaceSecondsPerKm: null,
+      overallRank: null,
+      divisionRank: null,
+      genderRank: null,
+      splits: status === "dnf"
+        ? [{ label: "Checkpoint 1", distanceMeters: 1_000, elapsedMs: 320_000, splitMs: 320_000 }]
+        : [],
+    });
   });
 
   it("adapts a legacy chip result when official publication tables are unavailable", async () => {
@@ -126,7 +141,7 @@ describe("composeOfficialWrapped", () => {
       runner_id: result.runnerId, bib_number: "00123", name: "Runner One", gender: "M", age: 30,
       event: "Soekarno Run", category: "5K", distance_km: 5, start_status: "on-time", elapsed_seconds: null,
       avg_pace_sec_km: null, category_rank: null, overall_rank: null, category_percentile: null, finisher: false,
-      splits: [], fastest_km: null, split_type: null, first_half_seconds: null, second_half_seconds: null, slowed_after_km: null, insights: [],
+      splits: [{ km_marker: 1, split_seconds: 320 }], fastest_km: null, split_type: null, first_half_seconds: null, second_half_seconds: null, slowed_after_km: null, insights: [],
     }, strava: { state: "unavailable", metrics: null }, photos: [], warnings: [] });
     mocks.getStravaWrappedForUser.mockRejectedValue(new Error("not configured"));
     mocks.from.mockImplementation((table: string) => {
@@ -136,6 +151,9 @@ describe("composeOfficialWrapped", () => {
     });
 
     const payload = await getOfficialWrappedForUser("user-1", result.runnerId, true);
-    expect(payload).toMatchObject({ kind: "official", result: { status: "dnf", finishTimeMs: null }, registration });
+    expect(payload).toMatchObject({ kind: "official", result: {
+      status: "dnf", finishTimeMs: null,
+      checkpoints: [{ label: "1K", displayedTimeMs: 320_000, reportedSplitMs: 320_000 }],
+    }, registration });
   });
 });

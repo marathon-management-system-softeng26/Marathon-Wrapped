@@ -84,14 +84,25 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")("dedicated Supabase → 
     const response = await fetch(`${process.env.SUPABASE_URL}/rest/v1/runner_wrapped?select=runner_id`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! } });
     expect([401, 403]).toContain(response.status);
   });
-  it("separates runner and organizer event results", async () => {
+  it("restricts organizer results and matches all seeded 5K and 10K records", async () => {
     const path = `${origin}/api/organizer/events/${eventId}/results`;
     expect((await fetch(path, { headers: { Cookie: cookies.a } })).status).toBe(403);
     const response = await fetch(path, { headers: { Cookie: cookies.organizer } });
     expect(response.status).toBe(200);
     const { results } = await response.json();
     expect(results).toHaveLength(8);
-    expect(results.find((r: { bib_number: string }) => r.bib_number === "EDGE-NO-RESULT").status).toBe("unavailable");
+    expect(results).toEqual(expect.arrayContaining([
+      ["HERO-5K-001", "5K", "finisher", 1523, 1],
+      ["EDGE-NO-STRAVA", "5K", "finisher", 1650, 2],
+      ["EDGE-DNF", "5K", "dnf", null, null],
+      ["EDGE-NO-RESULT", "5K", "unavailable", null, null],
+      ["HERO-10K-002", "10K", "finisher", 3075, 1],
+      ["HERO-10K-001", "10K", "finisher", 3480, 2],
+      ["EDGE-NO-PHOTOS", "10K", "finisher", 3600, 3],
+      ["EDGE-DNS", "10K", "dns", null, null],
+    ].map(([bib_number, category, status, elapsed_seconds, rank]) => expect.objectContaining({
+      bib_number, category, status, elapsed_seconds, category_rank: rank, overall_rank: rank,
+    }))));
   });
   it("creates and clears optional demo data in the same organizer aggregate",async()=>{
     const bib="QA-FULL-"+crypto.randomUUID().slice(0,8);
