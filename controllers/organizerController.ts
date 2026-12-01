@@ -155,6 +155,9 @@ export async function getEventResults(userId: string, eventId: number) {
       "category_id",
       categories.data.map((c) => c.id),
     )
+    // Demonstration records only. Imported ScoreNow runners number in the thousands and
+    // are paged by the organizer dashboard.
+    .eq("source_kind", "legacy")
     .order("bib_number");
   if (runners.error) throw new Error("Event results are unavailable.");
   if (!runners.data.length) return empty;
