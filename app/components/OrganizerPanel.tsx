@@ -14,6 +14,7 @@ import {
   describeEligibilityProblem,
   latestEligibleBirthDate,
 } from "@/lib/eligibility";
+import OrganizerDashboard from "./OrganizerDashboard";
 import OrganizerEnrichmentEditor from "./OrganizerEnrichmentEditor";
 import OrganizerRunnerAccess from "./OrganizerRunnerAccess";
 import OrganizerStravaRaceConfig from "./OrganizerStravaRaceConfig";
@@ -201,8 +202,8 @@ export default function OrganizerPanel() {
         <p className="organizer-kicker">Organizer console</p>
         <h1>Race control.</h1>
         <p>
-          Manage synthetic runners and chip results. Saves replace timing and
-          splits together.
+          Check published results, issue claim codes and maintain demonstration
+          records.
         </p>
         </header>
         {catalogError ? (
@@ -243,6 +244,9 @@ export default function OrganizerPanel() {
                 Add runner
               </button>
             </div>
+            {!draft && <OrganizerDashboard key={selected} eventId={selected} />}
+            <h2>Demonstration records</h2>
+            <p>Synthetic runners and chip results. Saves replace timing and splits together.</p>
             {error && (
               <RunnerFeedback kind="error" title={error}>
                 <button onClick={() => setVersion((v) => v + 1)}>
@@ -480,7 +484,7 @@ export default function OrganizerPanel() {
             ) : (
               <div className="table-scroll">
                 <table>
-                  <caption>Event results · Synthetic demo data</caption>
+                  <caption>Demonstration results · Synthetic demo data</caption>
                   <thead>
                     <tr>
                       <th>Runner / BIB</th>
@@ -534,7 +538,7 @@ export default function OrganizerPanel() {
                   </tbody>
                 </table>
                 {!rows.length && (
-                  <p>No runners in this event yet. Add a runner to begin.</p>
+                  <p>No demonstration runners yet. Add a runner to begin.</p>
                 )}
               </div>
             )}

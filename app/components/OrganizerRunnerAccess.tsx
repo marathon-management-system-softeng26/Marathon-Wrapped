@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import RunnerFeedback from "./RunnerFeedback";
 
 export type AccessRow = {
@@ -27,6 +27,7 @@ export default function OrganizerRunnerAccess({ eventId, rows }: { eventId: stri
   const [issued, setIssued] = useState<Issued | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const headingId = useId();
 
   const path = (runnerId: string) => `/api/organizer/events/${encodeURIComponent(eventId)}/runners/${encodeURIComponent(runnerId)}/claim`;
 
@@ -72,8 +73,8 @@ export default function OrganizerRunnerAccess({ eventId, rows }: { eventId: stri
   }
 
   return (
-    <section className="organizer-access" aria-labelledby="organizer-access-heading">
-      <h3 id="organizer-access-heading">Runner claims</h3>
+    <section className="organizer-access" aria-labelledby={headingId}>
+      <h3 id={headingId}>Runner claims</h3>
       <p>
         Creating a code sends it to the runner&apos;s registered address. The code also appears here once and is not
         stored in a readable form, so issue a new one if it is lost.

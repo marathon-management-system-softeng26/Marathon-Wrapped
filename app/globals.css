@@ -2603,3 +2603,37 @@ body:has(.story-state) {
 .story .story-controls {
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--wrap-b) 96%, transparent) 34%);
 }
+
+.organizer-dashboard { margin-bottom: 48px; }
+.organizer-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 16px;
+  margin: 20px 0 28px;
+}
+.organizer-stats > div {
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--organizer-panel);
+}
+.organizer-stats dt { font-weight: 700; }
+.organizer-stats dd { margin: 0; color: var(--red); font-size: 2.4rem; font-weight: 800; }
+.organizer-stats .organizer-stat-detail { color: inherit; font-size: 0.85rem; font-weight: 400; }
+.organizer-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.organizer-filters label { display: grid; gap: 4px; font-size: 0.875rem; }
+.organizer-dashboard td small { display: block; }
+.organizer-claim { margin-bottom: 24px; }
+.organizer-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
