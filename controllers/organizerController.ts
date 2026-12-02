@@ -151,6 +151,8 @@ export async function getEventResults(userId: string, eventId: number) {
   const runners = await db
     .from("runners")
     .select("id,bib_number,name,category_id")
+    // This roster manages demo registrations, not the imported ScoreNow catalog.
+    .eq("source_kind", "legacy")
     .in(
       "category_id",
       categories.data.map((c) => c.id),

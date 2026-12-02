@@ -1787,6 +1787,11 @@ body:has(.story-state) {
 .scene-finisher h1 {
   margin-top: 145px;
 }
+.story-content h1.race-outcome-title {
+  max-width: 24ch;
+  font-size: clamp(1.9rem, 7vw, 4rem);
+  line-height: 1.02;
+}
 .decoration-finisher-badge {
   right: -25px;
   bottom: -100px;
