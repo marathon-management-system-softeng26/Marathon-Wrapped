@@ -24,7 +24,7 @@ The script will:
 5. Preserve names, BIBs, ranks, gender/division, source URL, result status, official time, and safely normalized checkpoint splits.
 6. Stage in batches of at most 100 rows, mark the legacy-to-reviewed identity transition explicitly reviewed, and call `publish_scorenow_import` once.
 7. Leave the two claimed `HERO-*` demo registrations intact; publishing real results must not delete existing ownership.
-8. Verify row counts, a real sample lookup such as BIB `14279`, and registration availability after publication.
+8. Verify row counts, a sample lookup of one published BIB (not recorded here), and registration availability after publication.
 
 ## Alternatives considered
 
@@ -42,6 +42,6 @@ The script will:
 ## Acceptance
 
 - `official_race_results` contains all 9,982 real ScoreNow rows plus the existing demo rows.
-- Real BIB `14279` resolves under event edition `1` through the same registration lookup used by the UI.
+- A published BIB resolves under event edition `1` through the same registration lookup used by the UI.
 - Existing claimed registrations and organizer access remain intact.
 - Unit, SQL/native, lint, type, and production-build checks pass.
