@@ -156,29 +156,23 @@ describe("Strava-only showcase", () => {
       String(privateFields.overtakes), "-6.175392"]) {
       expect(container.textContent).not.toContain(secret);
     }
-    const setup = [...container.querySelectorAll("a")].find((link) => link.getAttribute("href") === `/runners/${runnerId}/strava`);
-    expect(setup).toBeTruthy();
+    expect(container.querySelector(`a[href="/runners/${runnerId}/strava"]`)).toBeNull();
   });
 });
 
 describe("recap route before the snapshot is ready", () => {
-  it.each([
-    ["setup_required", "Connect Strava to create your Wrapped"],
-    ["importing", "Finding your race activity"],
-    ["building", "Building your Wrapped"],
-    ["no_match", "No matching race activity found"],
-    ["reauth_required", "Reconnect your Strava account"],
-  ])("shows the %s state and links to the setup screen", async (state, title) => {
-    fetcher.mockImplementationOnce(async () => Response.json({ state, registration }));
-    await renderRecap();
+  it.each(["setup_required", "authorizing", "importing", "needs_confirmation", "building", "no_match", "reauth_required"])(
+    "says results are not available in the %s state, with no Strava step", async (state) => {
+      const body = state === "needs_confirmation" ? { state, registration, candidates: [] } : { state, registration };
+      fetcher.mockImplementationOnce(async () => Response.json(body));
+      await renderRecap();
 
-    expect(container.querySelector("h1")?.textContent).toBe(title);
-    expect(container.textContent).toContain(registration.runner.name);
-    const setup = [...container.querySelectorAll("a")].find((link) => link.getAttribute("href") === `/runners/${runnerId}/strava`);
-    expect(setup).toBeTruthy();
-    expect(container.querySelector(".story")).toBeNull();
-    expect(container.textContent).not.toContain("Save image");
-  });
+      expect(container.querySelector("h1")?.textContent).toBe("Your race results are not available yet");
+      expect(container.textContent).toContain(registration.runner.name);
+      expect(container.textContent).not.toMatch(/strava/i);
+      expect([...container.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["/"]);
+      expect(container.querySelector("button, form, .story")).toBeNull();
+    });
 
   it("does not fabricate a showcase for a failed Wrapped", async () => {
     fetcher.mockImplementationOnce(async () => Response.json({ state: "failed", registration }));

@@ -1,40 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { callbackFeedback, routeToStrava, stravaViewModel, runStravaAction } from "@/lib/strava/viewModel";
 import type { WrappedPayloadStrava } from "@/lib/wrappedPayload";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import StravaCard from "@/app/components/StravaCard";
-import ActivityCandidateCard from "@/app/components/ActivityCandidateCard";
-import RunnerJourneyState from "@/app/components/RunnerJourneyState";
 
 const runner = "11111111-1111-1111-1111-111111111111";
 const candidate = { activityId: "10", startTimeLocal: "2027-08-17T07:15:00+07:00", distanceMeters: 5000, sportType: "Run", gpsAvailable: false, matchReason: "missing_start_location" };
 const state = (value: WrappedPayloadStrava["state"]): WrappedPayloadStrava => ({ state: value, metrics: null, candidates: [candidate] });
 
-describe("Strava controls and readable state", () => {
-  it("renders reusable journey and candidate surfaces without invented duration or location", () => {
-    const model = stravaViewModel(state("needs_confirmation"), runner);
-    const html = renderToStaticMarkup(createElement(RunnerJourneyState, {
-      state: "confirmation", title: "Choose your race activity", body: "Confirm the run.",
-      action: createElement(ActivityCandidateCard, { candidate: model.candidates[0], selected: false, onSelect: () => {} }),
-    }));
-    expect(html).toContain("Run");
-    expect(html).toContain("GPS is unavailable");
-    expect(html).not.toMatch(/duration|Jl\.|street|venue/i);
-  });
-  it("renders a real POST connect form and preserves baseline guidance", () => {
-    const html = renderToStaticMarkup(createElement(StravaCard, { input: state("demo"), runnerId: runner, onRefresh: () => {} }));
-    expect(html).toContain('action="/api/strava/connect"'); expect(html).toContain('method="post"');
-    expect(html).toContain(`name="runnerId" value="${runner}"`);
-    expect(html).toContain("Seeded sample metrics"); expect(html).toContain("chip result, splits and photos");
-    expect(html).not.toContain('href="/api/strava/connect"');
-  });
-  it("renders separate explicit confirmation and disconnect buttons with safe summaries", () => {
-    const html = renderToStaticMarkup(createElement(StravaCard, { input: state("needs_confirmation"), runnerId: runner, onRefresh: () => {} }));
-    expect(html).toContain("17 Aug 2027, 07:15 WIB · 5.00 km");
-    expect(html).toContain("Use this activity"); expect(html).toContain("Disconnect Strava");
-    expect(html).not.toMatch(/polyline|startLatLng|access_token/);
-  });
+describe("Strava state model", () => {
   it.each([
     ["disconnected", "Connect Strava", ["connect"]],
     ["demo", "Sample activity metrics", ["connect"]],

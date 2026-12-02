@@ -1,8 +1,48 @@
 # Marathon Wrapped
 
-Marathon Wrapped gives Soekarno Run 2027 runners a private race showcase based on a selected Strava activity. Runners sign up, confirm their email, and claim a registration with a one-time code from the event organizer. Each claimed runner card offers a Strava action. Once the worker stores a ready showcase, the runner can view it and save a 1080 × 1350 PNG. The trusted registration supplies the event, category, BIB, and any matching photos from the simulated FotoYu gallery.
+| | |
+|---|---|
+| **Audience** | Client Representative, Course lecturer, teammates, event organizer, future maintainers |
+| **Owner** | Marathon Wrapped Team |
+| **Live app** | https://soekarnorun.bunsai.tech/ |
+| **Status** | Course prototype. |
 
-This is a Sampoerna University × University of Arizona Software Engineering course prototype. The November 11, 2026 decision supersedes chip-first Wrapped generation. Seeded chip results remain available to organizers for legacy event operations. The [product contract](PRODUCT.md) and [SRS](docs/SRS_v4.md) describe the approved workflow.
+## About
+
+Marathon Wrapped is a web app that gives each Soekarno Run 2027 runner a private, shareable "Wrapped" recap of their race, in the style of a year-in-review.
+
+**The problem.** After a race, runners get a bare result row. They want something personal they can keep and share, and organizers want to give runners that without building it themselves.
+
+**What the system does.** A runner signs up, confirms their email, and links their registration with their BIB number or a one-time claim code from the organizer. The app then shows their official result from ScoreNow, their personal photos (up to 3), and a 1080×1350 PNG card they can download. Event organizers manage results, BIBs and claim codes in an organizer dashboard.
+
+**Who uses it.**
+
+| Actor | What they do |
+|---|---|
+| Runner | Signs up, links a registration, views and downloads their Wrapped |
+| Event Organizer | Manages event results, BIB assignments and claim codes |
+| System Admin | Grants organizer access and operates the deployment |
+
+**In scope:** official ScoreNow results as the data source, Google and email sign-in, BIB and claim-code linking, private photo upload, Wrapped card export, organizer dashboard.
+**Out of scope:** Strava activity import. The 30 November 2026 decision removed Strava from the product; its code and tables remain in the repository only until they are cleaned up.
+
+**Glossary.** *BIB*: the number a runner wears. *Claim code*: one-time code that links a runner to their registration. *ScoreNow*: the official timing provider. *Wrapped*: the personal race recap card.
+
+## Requirements and testing
+
+The system shall meet requirements FR-01 to FR-09 (functional), NFR-P01 to NFR-P08 (performance and privacy), NFR-O01/O02 (operations) and NFR-E01/E02 (ease of use). Each has a stable ID and is traced to a test case.
+
+- [Product contract](PRODUCT.md) and [SRS](docs/SRS.md) hold the requirement text.
+- [Acceptance matrix](docs/qa/acceptance-matrix.md) maps requirements to tests and results.
+- [Documentation guidelines](docs/DOCUMENTATION_GUIDELINES.md) set the conventions used in these documents.
+
+Known limitations are tracked in the defect log. Nothing in this repository should contain real runner details, passwords or keys.
+
+## Change summary
+
+- 1.0 (2 Dec 2026): rewrote the overview to match the current product. Removed Strava as the data source and added audience, owner, scope and glossary.
+
+This is a Sampoerna University × University of Arizona Software Engineering course prototype.
 
 ## Tech stack
 
@@ -12,7 +52,7 @@ This is a Sampoerna University × University of Arizona Software Engineering cou
 | Backend | Next.js API routes |
 | Database | Supabase (Postgres) |
 | Photo storage | Supabase Storage |
-| Activity source | Strava V3 API |
+| Results source | ScoreNow (official results) |
 | Hosting | Vercel|
 
 ## Structure
@@ -143,11 +183,11 @@ Open [the local app](http://localhost:3000) after starting the development serve
 
 | Member | Role |
 |---|---|
-| Bella | PM — requirements, scope, planning & demos |
-| Rakha | Database — schema, seed, hero runners |
-| Embun | Logic — Wrapped computation and merging |
-| Indra | UI/UX — the Wrapped card experience |
-| Harry | Content and docs — sample data, reports |
+| Marbella | Project Manager — requirements, scope, planning & demos |
+| Rakha | Backend Developer — schema, seed, hero runners |
+| Embun | Technical Lead — Wrapped computation and merging |
+| Indra | UI/UX Developer — the Wrapped card experience |
+| Harry | Documentation Specialist — sample data, reports |
 | Shaun | QA — per-sprint testing and edge cases |
 
 ## Workflow
@@ -156,4 +196,4 @@ Work on feature branches, merge to `main` via pull request, one quick review bef
 
 ## Timeline
 
-3 sprints (4, 4 and 3 weeks) plus Project Closing (Dec 5 – Dec 10), **Sep 22 – Dec 10, 2026**. Full breakdown in `ROADMAP.md`.
+3 sprints (4, 4 and 3 weeks). Full breakdown in `ROADMAP.md`.

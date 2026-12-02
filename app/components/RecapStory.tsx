@@ -3,15 +3,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import SharePreview from "./SharePreview";
-import StravaCard from "./StravaCard";
 import StravaSplitChart from "./StravaSplitChart";
 import OfficialCheckpointList from "./OfficialCheckpointList";
 import StoryProgress from "./StoryProgress";
 import StoryControls from "./StoryControls";
 import RunnerFeedback from "./RunnerFeedback";
 import { buildRecapViewModel } from "@/lib/recapViewModel";
-import { callbackFeedback } from "@/lib/strava/viewModel";
-import type { Photo, RunnerWrappedPayload, StravaFirstWrappedPayload, WrappedPayloadStrava } from "@/lib/wrappedPayload";
+import type { Photo, RunnerWrappedPayload } from "@/lib/wrappedPayload";
 import { formatMmSs } from "@/lib/format";
 import { shareModel } from "@/lib/shareModel";
 import { exportWrapped } from "@/lib/exportWrapped";
@@ -37,15 +35,6 @@ function CountUp({ value, decimals = 0 }: { value: number; decimals?: number }) 
   }, [animate, value]);
   return <>{(animate ? shown : value).toFixed(decimals)}</>;
 }
-const workflowTitles: Record<Exclude<StravaFirstWrappedPayload["state"], "ready">, string> = {
-  setup_required: "Connect Strava to create your Wrapped", authorizing: "Waiting for Strava authorization", importing: "Finding your race activity",
-  needs_confirmation: "Choose your race activity", no_match: "No matching race activity found", building: "Building your Wrapped",
-  failed: "Your Wrapped could not be built", reauth_required: "Reconnect your Strava account",
-};
-const stravaStates: Record<StravaFirstWrappedPayload["state"], WrappedPayloadStrava["state"]> = {
-  setup_required: "disconnected", authorizing: "authorizing", importing: "importing", needs_confirmation: "needs_confirmation",
-  no_match: "no_match", building: "importing", ready: "connected", failed: "unavailable", reauth_required: "reauthorize_required",
-};
 const outcomeCopy = {
   finished: "You crossed the finish with an official result.", dnf: "Unfortunately, you did not finish.",
   dns: "Your official result says you did not start.", dq: "Your official result was marked disqualified.",
@@ -72,7 +61,6 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   const [version, setVersion] = useState(0);
   const [slide, setSlide] = useState(0);
   const [notice, setNotice] = useState("");
-  const [stravaFeedback, setStravaFeedback] = useState<{ notice: string; path: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<Photo | null>(null);
   const [paused, setPaused] = useState(false);
@@ -84,30 +72,6 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   const touch = useRef<{ x: number; y: number } | null>(null);
   const refresh = useCallback(() => setVersion((value) => value + 1), []);
   const model = useMemo(() => payload ? buildRecapViewModel(payload) : null, [payload]);
-  const strava = useMemo((): WrappedPayloadStrava | null => {
-    if (!payload) return null;
-    const source = isOfficial(payload) ? payload.strava : payload;
-    if (source.state === "unavailable") return null;
-    const snapshot = source.state === "ready" ? source.snapshot : null;
-    return { state: stravaStates[source.state], metrics: snapshot ? { avg_heartrate: snapshot.averageHeartrate, max_heartrate: snapshot.maxHeartrate, elevation_gain_m: snapshot.elevationGainMeters, calories: snapshot.calories, avg_cadence: snapshot.averageCadence } : null, candidates: source.state === "needs_confirmation" ? source.candidates : undefined };
-  }, [payload]);
-  const invalidateWrapped = useCallback(() => {
-    wrappedRequest.current?.abort(); exportRequest.current?.abort();
-    setPayload((current) => !current ? current : isOfficial(current) ? { ...current, strava: { state: "unavailable" } } : { state: "setup_required", registration: current.registration });
-    setSelected(null); setNotice("Strava is disconnected from your Wrapped.");
-  }, []);
-
-  useEffect(() => {
-    const feedback = callbackFeedback(window.location.href);
-    let cancelled = false;
-    if (feedback) queueMicrotask(() => {
-      if (!cancelled) { setStravaFeedback(feedback); setSlide(3); }
-    });
-    return () => { cancelled = true; };
-  }, []);
-  useEffect(() => {
-    if (stravaFeedback) window.history.replaceState(window.history.state, "", stravaFeedback.path);
-  }, [stravaFeedback]);
   useEffect(() => {
     if (initialPayload && version === 0) {
       loaded.current = runnerId;
@@ -144,10 +108,10 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   if (error || !payload) return <main className="story-state"><Link href="/">← Your races</Link><h1>{error ? "Your recap needs a moment." : "Finding your race…"}</h1>{error && <><RunnerFeedback kind="error" title={error} /><button onClick={refresh}>Try again</button></>}</main>;
   if (!isOfficial(payload) && payload.state !== "ready") {
     const { runner, event } = payload.registration;
-    return <main className="story-state"><Link href="/">← Your races</Link><h1>{workflowTitles[payload.state]}</h1><p>{runner.name} · {event.name} · {event.category}</p>{payload.state === "failed" ? <RunnerFeedback kind="empty" title="A Wrapped recap is unavailable for this registration." /> : <>{stravaFeedback && <RunnerFeedback kind="status" title={stravaFeedback.notice} />}{strava && <StravaCard runnerId={runnerId} input={strava} onRefresh={refresh} onLocalDisconnect={invalidateWrapped} stravaFirst />}{notice && <RunnerFeedback kind="status" title={notice} />}<Link className="button" href={`/runners/${encodeURIComponent(runnerId)}/strava`} prefetch={false}>Set up Strava for this race</Link></>}</main>;
+    return <main className="story-state"><Link href="/">← Your races</Link><h1>{payload.state === "failed" ? "Your Wrapped could not be built" : "Your race results are not available yet"}</h1><p>{runner.name} · {event.name} · {event.category}</p>{payload.state === "failed" ? <RunnerFeedback kind="empty" title="A Wrapped recap is unavailable for this registration." /> : <><p>Your Wrapped will appear here once your official result is published.</p>{notice && <RunnerFeedback kind="status" title={notice} />}</>}</main>;
   }
   if (!model?.performance) return <main className="story-state"><h1>Your Wrapped could not be built</h1></main>;
-  if (!isOfficial(payload)) { try { shareModel(payload); } catch { return <main className="story-state"><Link href="/">← Your races</Link><h1>Your Wrapped could not be built</h1><RunnerFeedback kind="empty" title="A Wrapped recap is unavailable for this registration." /><Link className="button" href={`/runners/${runnerId}/strava`}>Set up Strava for this race</Link></main>; } }
+  if (!isOfficial(payload)) { try { shareModel(payload); } catch { return <main className="story-state"><Link href="/">← Your races</Link><h1>Your Wrapped could not be built</h1><RunnerFeedback kind="empty" title="A Wrapped recap is unavailable for this registration." /></main>; } }
 
   const { registration, performance } = model;
   const firstName = registration.runner.name.trim().split(/\s+/)[0] || "Runner";
@@ -163,7 +127,6 @@ export default function RecapStory({ runnerId, initialPayload }: { runnerId: str
   return <main className={`story story-${slide}`} onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }} onTouchEnd={(e) => { if (!touch.current || dialog.current?.open) return; const dx=e.changedTouches[0].clientX-touch.current.x,dy=e.changedTouches[0].clientY-touch.current.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)setSlide((s)=>Math.max(0,Math.min(5,s+(dx<0?1:-1))));touch.current=null; }}>
     <header className="story-header"><Link href="/">← Your races</Link><span>{registration.event.name}</span><button className={`story-play${paused ? " is-paused" : ""}`} aria-label={paused ? "Play recap" : "Pause recap"} aria-pressed={paused} onClick={() => setPaused((value) => !value)} /></header>
     <StoryProgress current={slide} count={pages.length} labels={pages} onSelect={setSlide} running={!paused && !selected} durationMs={slideMs} onComplete={() => setSlide((s) => Math.min(pages.length - 1, s + 1))} />
-    {stravaFeedback && <p className="strava-callback" role="status">{stravaFeedback.notice}</p>}
     {payload.photoWarning && <p className="photo-warning" role="status">{payload.photoWarning}</p>}
     <section className="story-content" key={slide}>
       {slide===0&&<div className="story-scene scene-intro"><p className="scene-label">{registration.event.name}</p><h1 ref={heading} tabIndex={-1}>Hi <span>{firstName}</span>,<br />here goes your <span>Fun Wrapped</span></h1><Image className="decoration decoration-intro-shoe" src={decorationUrl(recapDecorations.intro[0])} width={180} height={180} alt="" /><Image className="decoration decoration-intro-runner" src={decorationUrl(recapDecorations.intro[1])} width={430} height={430} alt="" priority /></div>}

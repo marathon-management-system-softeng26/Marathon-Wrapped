@@ -28,16 +28,16 @@ afterEach(async () => {
 
 const runner = { id: "runner-a", name: "Dewi Kartika", bib_number: "A1205", event: "Soekarno Run", category: "5K" };
 const cases = [
-  ["setup_required", "connect", "Connect Strava", "setup"],
-  ["setup_required", "attach", "Use Strava for this race", "setup"],
-  ["authorizing", "check_authorization", "Check Strava authorization", "setup"],
-  ["importing", "importing", "Finding your race activity…", "status"],
-  ["needs_confirmation", "confirm", "Choose your race activity", "setup"],
-  ["no_match", "review_import", "Check your Strava activity", "setup"],
-  ["building", "building", "Building your Wrapped…", "status"],
-  ["failed", "failed", "Wrapped is unavailable", "status"],
-  ["reauth_required", "reauthorize", "Reconnect Strava", "setup"],
-  ["ready", "view", "View Wrapped", "wrapped"],
+  ["setup_required", "connect", "Results not available yet"],
+  ["setup_required", "attach", "Results not available yet"],
+  ["authorizing", "check_authorization", "Results not available yet"],
+  ["importing", "importing", "Results not available yet"],
+  ["needs_confirmation", "confirm", "Results not available yet"],
+  ["no_match", "review_import", "Results not available yet"],
+  ["building", "building", "Results not available yet"],
+  ["failed", "failed", "Wrapped is unavailable"],
+  ["reauth_required", "reauthorize", "Results not available yet"],
+  ["ready", "view", "View Wrapped"],
 ] as const;
 
 async function renderDashboard() {
@@ -57,7 +57,7 @@ describe("runner registration desk", () => {
     expect(container.querySelector("details[open] form")).toBe(form);
   });
 
-  it("opens an official Wrapped first and keeps Strava as optional enrichment", async () => {
+  it("opens an official Wrapped with photos as the only extra step", async () => {
     fetcher.mockResolvedValueOnce(Response.json({
       runners: [{ ...runner, workflowState: "setup_required", primaryAction: "view", wrappedAvailable: true }],
       events: [],
@@ -66,7 +66,7 @@ describe("runner registration desk", () => {
 
     const card = container.querySelector("main li")!;
     expect(card.querySelector('a[href="/wrapped/runner-a"]')?.textContent).toBe("View Wrapped");
-    expect(card.querySelector('a[href="/runners/runner-a/strava"]')?.textContent).toMatch(/Strava/i);
+    expect(card.textContent).not.toMatch(/strava/i);
     expect(card.querySelector('a[href="/runners/runner-a/photos"]')?.textContent).toBe("Manage photos");
     expect(card.querySelectorAll("a.button")).toHaveLength(1);
   });
@@ -80,7 +80,7 @@ describe("runner registration desk", () => {
 
     const rows = container.querySelectorAll("main ul li");
     expect(rows).toHaveLength(cases.length);
-    cases.forEach(([, , label, kind], index) => {
+    cases.forEach(([, primaryAction, label], index) => {
       const row = rows[index];
       expect(row.textContent).toContain(runner.name);
       expect(row.textContent).toContain(runner.event);
@@ -93,9 +93,8 @@ describe("runner registration desk", () => {
       const actions = row.querySelectorAll("a.button, button, [role=status]");
       expect(actions).toHaveLength(1);
       expect(actions[0].textContent).toBe(label);
-      if (kind !== "status") {
-        const destination = kind === "wrapped" ? `/wrapped/runner-${index}` : `/runners/runner-${index}/strava`;
-        expect(actions[0].getAttribute("href")).toBe(destination);
+      if (primaryAction === "view") {
+        expect(actions[0].getAttribute("href")).toBe(`/wrapped/runner-${index}`);
         expect(actions[0].hasAttribute("aria-label")).toBe(false);
         const context = document.getElementById(actions[0].getAttribute("aria-describedby") ?? "");
         expect(context?.textContent).toContain(runner.name);
@@ -122,22 +121,18 @@ describe("runner registration desk", () => {
     });
   });
 
-  it("colours a step taken in Strava as a Strava action, and the recap as its own", async () => {
+  it("never links a runner to a Strava connection screen", async () => {
     fetcher.mockResolvedValueOnce(Response.json({
-      runners: cases.map(([workflowState, primaryAction], index) => ({ ...runner, id: `runner-${index}`, workflowState, primaryAction })),
+      runners: cases.map(([workflowState, primaryAction], index) => ({
+        ...runner, id: `runner-${index}`, workflowState, primaryAction, wrappedAvailable: primaryAction === "view",
+      })),
       events: [],
     }));
     await renderDashboard();
 
-    const rows = [...container.querySelectorAll("main ul li")];
-    cases.forEach(([, , , kind], index) => {
-      const link = rows[index].querySelector("a");
-      if (kind === "setup") {
-        expect(link?.className).toContain("strava-action");
-      } else {
-        expect(link?.className ?? "").not.toContain("strava-action");
-      }
-    });
+    const main = container.querySelector("main ul")!;
+    expect(main.textContent).not.toMatch(/strava/i);
+    expect(main.querySelector('a[href$="/strava"], .strava-action')).toBeNull();
   });
 
   it("offers event management in the shell only to an account with organizer access", async () => {
@@ -188,7 +183,7 @@ describe("runner registration desk", () => {
     expect(container.querySelector("main form input")).toBe(input);
     expect(input.value).toBe("");
     expect(container.querySelector("main form [role=status]")?.textContent).toBe("Registration claimed.");
-    expect(container.querySelector("main li a")?.textContent).toBe("Connect Strava");
+    expect(container.querySelector("main li [role=status]")?.textContent).toBe("Results not available yet");
   });
 
   it("announces a rejected claim without clearing the code or reloading the catalog", async () => {
