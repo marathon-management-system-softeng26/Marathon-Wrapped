@@ -1,5 +1,7 @@
 # SRS V4 acceptance matrix
 
+> Note: this file is a dated log of earlier verification runs and uses the earlier SRS V4 requirement numbering. For the final FR-01 to FR-09 and NFR results, see [test-documentation.md](test-documentation.md) and [defect-log.md](defect-log.md).
+
 ## November 24, 2026 real ScoreNow BIB publication
 
 The registration catalog now includes every validated ScoreNow result imported for competition `19723`, race `308`, under application event edition `1`. Publication run `754bba4a-e970-4fd3-9be7-877fe302eb7e` committed digest `c089c29e02c737946fd1b7a37611bf3f7be5fdd0ec7d4e26de0b48ddac25784a` at 12:21 WIB.

@@ -30,13 +30,15 @@ Marathon Wrapped is a web app that gives each Soekarno Run 2027 runner a private
 
 ## Requirements and testing
 
-The system shall meet requirements FR-01 to FR-09 (functional), NFR-P01 to NFR-P08 (performance and privacy), NFR-O01/O02 (operations) and NFR-E01/E02 (ease of use). Each has a stable ID and is traced to a test case.
+The system shall meet requirements FR-01 to FR-09 (functional), NFR-P01 to NFR-P09 (product: performance, reliability, data integrity, usability, compatibility, security and privacy), NFR-O01/O02 (organizational: code review and delivery) and NFR-E01/E02 (external: ScoreNow results source and photo permissions). Each has a stable ID and is traced to a test case.
 
 - [Product contract](PRODUCT.md) and [SRS](docs/SRS.md) hold the requirement text.
-- [Acceptance matrix](docs/qa/acceptance-matrix.md) maps requirements to tests and results.
+- [Test documentation](docs/qa/test-documentation.md) summarises the test approach and results per requirement.
+- [Defect log](docs/qa/defect-log.md) lists open and closed defects.
+- [Acceptance matrix](docs/qa/acceptance-matrix.md) is a dated log of earlier verification runs.
 - [Documentation guidelines](docs/DOCUMENTATION_GUIDELINES.md) set the conventions used in these documents.
 
-Known limitations are tracked in the defect log. Nothing in this repository should contain real runner details, passwords or keys.
+Known limitations are tracked in the [defect log](docs/qa/defect-log.md). Nothing in this repository should contain real runner details, passwords or keys.
 
 ## Change summary
 
@@ -99,6 +101,13 @@ APP_URL=http://localhost:3000
 `SUPABASE_SECRET_KEY` can be used instead of `SUPABASE_SERVICE_ROLE_KEY`. `APP_URL` is used to build claim links. Configure the SMTP variables described below for email delivery, and `RUNNER_PHOTO_PROCESS_SECRET` for the photo cleanup worker. Organizer grants and demo seeding also require `SUPABASE_DEMO_PROJECT_REF` to match the project URL.
 
 The ignored `.env.demo.local` holds synthetic demo account credentials and live-test settings for scripts. Next.js does not load it automatically.
+
+### Sample data
+
+- `db/seed.sql` loads eight synthetic BIB fixtures for the Soekarno Run 2027 demo: three hero runners (`HERO-5K-001`, `HERO-10K-001`, `HERO-10K-002`) and edge cases (`EDGE-DNF`, `EDGE-DNS`, `EDGE-NO-PHOTOS`, `EDGE-NO-RESULT`, `EDGE-NO-STRAVA`).
+- `npm run seed:users` creates the demo runner and organizer accounts, and `npm run seed:photos` uploads the sample race photos. Both need the demo settings described in [`db/README.md`](db/README.md).
+- Real published results come from ScoreNow: `npm run import:scorenow`, then `npm run publish:scorenow`. See [ScoreNow results import QA](docs/qa/scorenow-results-import.md).
+- Give an organizer access with `npm run grant:organizer -- --email <email> --event-id <id>`.
 
 ### Run locally
 
