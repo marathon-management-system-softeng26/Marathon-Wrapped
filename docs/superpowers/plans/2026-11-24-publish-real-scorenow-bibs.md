@@ -133,7 +133,7 @@ Confirm 9,982 real rows reference the new run, 9,982 `source_kind='scorenow'` ru
 
 - [ ] **Step 4: Verify a real registration lookup**
 
-Call the same local `/api/auth/bib/lookup` path used by the UI with event `1` and BIB `14279`; confirm it returns the matching real runner, then revoke the temporary lookup ticket through the existing API cleanup path.
+Call the same local `/api/auth/bib/lookup` path used by the UI with event `1` and one published BIB (chosen at test time, not recorded here); confirm it returns the matching runner, then revoke the temporary lookup ticket through the existing API cleanup path.
 
 - [ ] **Step 5: Run full verification and record evidence**
 
