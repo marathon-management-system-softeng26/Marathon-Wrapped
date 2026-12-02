@@ -2,11 +2,10 @@
 
 | | |
 |---|---|
-| **Audience** | Course lecturer, teammates, event organizer, future maintainers |
-| **Owner** | Bella (Project Manager) |
-| **Version** | 1.0, 2 December 2026 |
+| **Audience** | Client Representative, Course lecturer, teammates, event organizer, future maintainers |
+| **Owner** | Marathon Wrapped Team |
 | **Live app** | https://soekarnorun.bunsai.tech/ |
-| **Status** | Course prototype. Report due 8 Dec 2026, live demo 10 Dec 2026 |
+| **Status** | Course prototype. |
 
 ## About
 
@@ -184,11 +183,11 @@ Open [the local app](http://localhost:3000) after starting the development serve
 
 | Member | Role |
 |---|---|
-| Bella | PM — requirements, scope, planning & demos |
-| Rakha | Database — schema, seed, hero runners |
-| Embun | Logic — Wrapped computation and merging |
-| Indra | UI/UX — the Wrapped card experience |
-| Harry | Content and docs — sample data, reports |
+| Marbella | Project Manager — requirements, scope, planning & demos |
+| Rakha | Backend Developer — schema, seed, hero runners |
+| Embun | Technical Lead — Wrapped computation and merging |
+| Indra | UI/UX Developer — the Wrapped card experience |
+| Harry | Documentation Specialist — sample data, reports |
 | Shaun | QA — per-sprint testing and edge cases |
 
 ## Workflow
@@ -197,4 +196,4 @@ Work on feature branches, merge to `main` via pull request, one quick review bef
 
 ## Timeline
 
-3 sprints (4, 4 and 3 weeks) plus Project Closing (Dec 5 – Dec 10), **Sep 22 – Dec 10, 2026**. Full breakdown in `ROADMAP.md`.
+3 sprints (4, 4 and 3 weeks). Full breakdown in `ROADMAP.md`.
